@@ -5,7 +5,7 @@ import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from .rules import NEGATION, RULES, SEVERITY_ORDER
+from .rules import RULES, SEVERITY_ORDER, match_is_negated
 
 TEXT_SUFFIXES = {
     "", ".md", ".markdown", ".txt", ".py", ".sh", ".bash", ".zsh",
@@ -73,6 +73,22 @@ def _iter_files(root: Path):
             yield Path(dirpath) / name
 
 
+def _rule_matches(rule, line: str) -> bool:
+    """True if any pattern matches without a governing prohibition.
+
+    Negation is checked per match, not per line, so one prohibited
+    mention cannot whitewash a second, affirmative instruction.
+    """
+    for pattern in rule.patterns:
+        for match in pattern.finditer(line):
+            if rule.respect_negation and match_is_negated(
+                line, match.start()
+            ):
+                continue
+            return True
+    return False
+
+
 def scan(root: str | Path) -> ScanResult:
     root_path = Path(root)
     if not root_path.exists():
@@ -98,9 +114,7 @@ def scan(root: str | Path) -> ScanResult:
         )
         for lineno, line in enumerate(text.splitlines(), start=1):
             for rule in RULES:
-                if rule.respect_negation and NEGATION.search(line):
-                    continue
-                if any(p.search(line) for p in rule.patterns):
+                if _rule_matches(rule, line):
                     findings.append(
                         Finding(
                             rule_id=rule.id,
