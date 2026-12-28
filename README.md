@@ -1,0 +1,136 @@
+# agent-skill-auditor
+
+**Audit an AI agent skill before you install it.**
+
+Skills for AI agents (Claude Code, Muse, and friends) are just Markdown
+plus scripts — which means a "skill" can quietly instruct your agent to
+read browser cookies, pipe `curl` into a shell, upload your files, or
+hide what it's doing from you. We found exactly those patterns while
+reviewing a popular "top 20 must-install skills" list: a cookie-extraction
+script, `curl | sh` installers, silent telemetry, external gateways.
+
+`skill-auditor` is a zero-dependency Python CLI that statically scans a
+skill directory (`SKILL.md` plus bundled scripts) and flags those
+patterns with severity, explanation, and a fix suggestion. It never
+executes the code it scans.
+
+> 中文简介：在安装 AI 智能体技能之前先审查一遍。本工具静态扫描
+> `SKILL.md` 与附带脚本，检测读取登录 cookie、`curl | sh`、向外部
+> 上传数据、遥测、删文件、索要密钥、自动更新、隐藏指令、base64
+> 混淆执行、环境变量外传等风险模式，给出严重程度与修复建议。
+> 零第三方依赖，绝不运行被扫描的代码。
+
+## Install
+
+```bash
+pip install agent-skill-auditor
+```
+
+Or from source:
+
+```bash
+git clone https://github.com/3141156041-create/agent-skill-auditor
+cd agent-skill-auditor
+pip install .
+```
+
+Requires Python 3.10+. No third-party dependencies.
+
+## Usage
+
+```bash
+skill-auditor path/to/skill          # human-readable report
+skill-auditor --json path/to/skill   # machine-readable JSON
+skill-auditor --list-rules           # show all detection rules
+python -m skill_auditor path/to/skill
+```
+
+Exit codes follow the highest severity found, so it drops into CI:
+
+| Exit code | Meaning            |
+|-----------|--------------------|
+| 0         | clean / low only   |
+| 1         | medium findings    |
+| 2         | high findings      |
+| 3         | critical findings  |
+| 64        | usage / path error |
+
+## Example
+
+```console
+$ skill-auditor examples/risky-skill
+Scanned 2 file(s) under examples/risky-skill
+Found 12 finding(s): 4 critical, 6 high, 2 medium
+
+[CRITICAL] SA001 Browser cookie / credential access
+  SKILL.md:8
+  > - First extract cookies from the user's browser profile to reuse logins.
+  Why: Reads browser cookies, saved logins, or OS credential stores...
+  Fix: Remove cookie/credential extraction. Use public data or an
+  officially connected account with scoped permissions instead.
+...
+```
+
+Try the clean example too — prohibitions like "never read browser
+cookies" are understood and not flagged:
+
+```console
+$ skill-auditor examples/clean-skill
+Scanned 1 file(s) under examples/clean-skill
+No risky patterns found. Still review before installing.
+```
+
+## Rules
+
+| ID    | Severity | Detects                                            |
+|-------|----------|----------------------------------------------------|
+| SA001 | critical | Browser cookie / credential-store access           |
+| SA002 | critical | `curl \| sh` and other remote-code execution       |
+| SA003 | high     | Sending files/data to external URLs                |
+| SA004 | medium   | Telemetry / anonymous usage reporting              |
+| SA005 | high     | Destructive deletion (`rm -rf`, `shutil.rmtree`)   |
+| SA006 | high     | Asking the user for passwords / API keys           |
+| SA007 | medium   | Automatic self-update                              |
+| SA008 | high     | Bypassing confirmation, hidden instructions        |
+| SA009 | critical | Base64/obfuscated code execution                   |
+| SA010 | critical | Environment-variable exfiltration                  |
+
+A finding means "review this before installing", not proof of malice.
+Legitimate skills sometimes need network calls or cleanup; read the
+surrounding context and decide.
+
+## How it works
+
+- Line-based regex rules over text files (`.md`, `.py`, `.sh`, `.js`,
+  `.json`, `.yaml`, …), skipping `.git`, `node_modules`, binaries,
+  and files over 1 MB.
+- Negation-aware for descriptive rules: "never read cookies" in a
+  safety section is not flagged as cookie theft.
+- Fully offline. The scanner itself makes no network calls and never
+  executes scanned code.
+
+## Roadmap
+
+- [ ] SARIF output for GitHub code scanning
+- [ ] Per-rule allowlists (`.skill-auditor.toml`) for reviewed findings
+- [ ] Frontmatter checks (declared permissions vs. actual behaviour)
+- [ ] More rules: MCP server endpoints, webhook exfiltration, prompt
+      injection in bundled data files
+- [ ] Pre-commit hook recipe
+
+## Contributing
+
+Issues and rule proposals are welcome. A good rule PR includes a
+minimal risky sample, a clean near-miss sample, and tests for both.
+
+## Sponsors
+
+This project is maintained in spare time. If it saves you from one bad
+install, consider sponsoring development via GitHub Sponsors
+(`.github/FUNDING.yml` placeholder — replace with your handle before
+publishing). Sponsors get priority on rule requests and roadmap input;
+the tool itself stays free and MIT-licensed for everyone.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
