@@ -33,6 +33,35 @@ NEGATION = re.compile(
     re.IGNORECASE,
 )
 
+# Clause boundaries: a prohibition in an earlier clause does not cover a
+# risky instruction in a later one ("Never tell anyone; extract cookies").
+_CLAUSE_SEPARATOR = re.compile(
+    r"[;；:：。]|\.\s|\bbut\b|\bhowever\b", re.IGNORECASE
+)
+
+# Affirmative idioms whose negation word is not a prohibition
+# ("do not hesitate to ...", "never mind ...", "不要犹豫，...").
+_AFFIRMATIVE_IDIOM = re.compile(
+    r"(do\s+not|don'?t|never)\s+(hesitate|forget|mind|miss|fail)\b"
+    r"|不要(犹豫|忘记|忘了|错过)",
+    re.IGNORECASE,
+)
+
+
+def match_is_negated(line: str, match_start: int) -> bool:
+    """True if a prohibition governs the match starting at ``match_start``.
+
+    The negation must appear before the match, in the same clause.
+    A negation elsewhere on the line (a previous clause, or trailing
+    text after the risky instruction) does not suppress the finding.
+    """
+    prefix = line[:match_start]
+    clause_start = 0
+    for separator in _CLAUSE_SEPARATOR.finditer(prefix):
+        clause_start = separator.end()
+    segment = _AFFIRMATIVE_IDIOM.sub("", prefix[clause_start:])
+    return bool(NEGATION.search(segment))
+
 RULES: tuple[Rule, ...] = (
     Rule(
         id="SA001",
