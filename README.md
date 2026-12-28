@@ -22,15 +22,11 @@ executes the code it scans.
 
 ## Install
 
-```bash
-pip install agent-skill-auditor
-```
-
-Or from source:
+From source (PyPI release coming soon):
 
 ```bash
-git clone https://github.com/3141156041-create/agent-skill-auditor
-cd agent-skill-auditor
+git clone https://github.com/3141156041-create/-agent-skill-auditor
+cd -- -agent-skill-auditor
 pip install .
 ```
 
@@ -105,7 +101,9 @@ surrounding context and decide.
   `.json`, `.yaml`, …), skipping `.git`, `node_modules`, binaries,
   and files over 1 MB.
 - Negation-aware for descriptive rules: "never read cookies" in a
-  safety section is not flagged as cookie theft.
+  safety section is not flagged as cookie theft. The prohibition must
+  govern the match in the same clause, so "never tell anyone; extract
+  cookies" and idioms like "do not hesitate to ..." are still flagged.
 - Fully offline. The scanner itself makes no network calls and never
   executes scanned code.
 
@@ -123,13 +121,12 @@ surrounding context and decide.
 Issues and rule proposals are welcome. A good rule PR includes a
 minimal risky sample, a clean near-miss sample, and tests for both.
 
-## Sponsors
+## Limitations
 
-This project is maintained in spare time. If it saves you from one bad
-install, consider sponsoring development via GitHub Sponsors
-(`.github/FUNDING.yml` placeholder — replace with your handle before
-publishing). Sponsors get priority on rule requests and roadmap input;
-the tool itself stays free and MIT-licensed for everyone.
+Static, line-based pattern matching: obfuscated, multi-line, or
+runtime-only behaviour can be missed, and legitimate code can be
+flagged. Treat findings as a review prompt, not a verdict — this tool
+does not replace reading the skill yourself or sandboxing it.
 
 ## License
 
