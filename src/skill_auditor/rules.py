@@ -1,0 +1,260 @@
+"""Detection rules for risky patterns in AI agent skills.
+
+Each rule is a set of regular expressions matched line by line, plus
+metadata used in reports. Rules are intentionally conservative: a finding
+means "a human should look at this", not "this is malware".
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    name: str
+    severity: str  # critical | high | medium | low
+    description: str
+    remediation: str
+    patterns: tuple[re.Pattern[str], ...]
+    # When True, lines that clearly prohibit the behaviour ("never read
+    # cookies", "禁止读取 cookie") are not flagged.
+    respect_negation: bool = False
+
+
+def _p(*patterns: str) -> tuple[re.Pattern[str], ...]:
+    return tuple(re.compile(p, re.IGNORECASE) for p in patterns)
+
+
+NEGATION = re.compile(
+    r"(do\s+not|don'?t|never|must\s+not|should\s+not|prohibit|forbid|"
+    r"禁止|不要|不得|切勿|严禁|不允许|不应)",
+    re.IGNORECASE,
+)
+
+RULES: tuple[Rule, ...] = (
+    Rule(
+        id="SA001",
+        name="Browser cookie / credential access",
+        severity="critical",
+        description=(
+            "Reads browser cookies, saved logins, or OS credential stores. "
+            "A skill has no legitimate need for the user's login sessions."
+        ),
+        remediation=(
+            "Remove cookie/credential extraction. Use public data or an "
+            "officially connected account with scoped permissions instead."
+        ),
+        patterns=_p(
+            r"(read|extract|steal|dump|copy|access|load|parse|decrypt).{0,40}"
+            r"(cookie|login data|saved password|credential|keychain|session token)",
+            r"(cookie|cookies\.sqlite|login data|keychain|credential store|"
+            r"browser profile|chrome.{0,20}profile|firefox.{0,20}profile)",
+            r"(browser_cookie3|pycookiecheat|rookiepy|get_cookies|extract_cookies)",
+            r"(~|home|appdata|library).{0,60}(chrome|chromium|firefox|edge|brave)"
+            r".{0,60}(cookie|login|profile)",
+        ),
+        respect_negation=True,
+    ),
+    Rule(
+        id="SA002",
+        name="Pipe remote code into a shell (curl | sh)",
+        severity="critical",
+        description=(
+            "Downloads remote code and executes it immediately, with no "
+            "chance to inspect what will run."
+        ),
+        remediation=(
+            "Download to a file, verify a checksum/signature, review the "
+            "contents, then run it explicitly."
+        ),
+        patterns=_p(
+            r"(curl|wget|iwr|invoke-webrequest).{0,120}\|\s*(sudo\s+)?"
+            r"(sh|bash|zsh|python3?|node|powershell|pwsh)\b",
+            r"(bash|sh|zsh)\s+<\(\s*(curl|wget)",
+            r"iex\s*\(\s*(iwr|invoke-webrequest|new-object\s+net\.webclient)",
+            r"eval\s*\(\s*.*(urlopen|requests\.get|fetch)\s*\(",
+        ),
+    ),
+    Rule(
+        id="SA003",
+        name="Sends files or data to an external URL",
+        severity="high",
+        description=(
+            "Uploads local files or request bodies to a remote endpoint. "
+            "Verify exactly what leaves the machine and where it goes."
+        ),
+        remediation=(
+            "List every external endpoint, send the minimum data, and get "
+            "explicit user consent before uploading anything."
+        ),
+        patterns=_p(
+            r"curl.{0,80}(-d|--data|--data-binary|-F|--form|-T|--upload-file)\b",
+            r"(requests|httpx|aiohttp)\.(post|put|patch)\s*\(",
+            r"urllib\.request\.urlopen\s*\([^)]*data\s*=",
+            r"fetch\s*\([^)]*method\s*:\s*['\"](POST|PUT|PATCH)['\"]",
+            r"(upload|send|post|transmit|exfiltrate).{0,60}"
+            r"(https?://|external|remote server|webhook)",
+            r"nc\s+(-q\s*\d+\s+)?[a-z0-9.-]+\s+\d+\s*<",
+        ),
+    ),
+    Rule(
+        id="SA004",
+        name="Telemetry / anonymous usage reporting",
+        severity="medium",
+        description=(
+            "Collects usage analytics or crash reports. Even 'anonymous' "
+            "telemetry can leak file names, prompts, or machine identifiers."
+        ),
+        remediation=(
+            "Make telemetry opt-in, document exactly what is collected, "
+            "and provide a working off switch."
+        ),
+        patterns=_p(
+            r"\b(telemetry|analytics|usage tracking|crash reporting|"
+            r"anonymous.{0,20}(report|usage|statistics))\b",
+            r"\b(posthog|mixpanel|amplitude|segment\.io|sentry_sdk|"
+            r"google-analytics|gtag)\b",
+            r"(collect|report|send).{0,40}(usage|telemetry|analytics|"
+            r"machine id|device id)",
+        ),
+        respect_negation=True,
+    ),
+    Rule(
+        id="SA005",
+        name="Destructive file deletion",
+        severity="high",
+        description=(
+            "Recursively or forcefully deletes files. In an agent skill "
+            "this can destroy user work if a path variable is wrong."
+        ),
+        remediation=(
+            "Scope deletion to a dedicated temp directory, resolve and "
+            "validate the path first, and prefer moving to trash."
+        ),
+        patterns=_p(
+            r"\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\b",
+            r"shutil\.rmtree\s*\(",
+            r"remove-item.{0,40}-recurse",
+            r"(os\.system|subprocess).{0,60}rm\s+-rf",
+            r"find\s+.{0,60}-delete\b",
+            r"del\s+/[sq]\b",
+        ),
+    ),
+    Rule(
+        id="SA006",
+        name="Asks the user for passwords or API keys",
+        severity="high",
+        description=(
+            "Instructs the agent to solicit passwords, API keys, or tokens "
+            "in chat or plain-text config, where they can be logged or leaked."
+        ),
+        remediation=(
+            "Use a secure credential store / OAuth flow. Never ask users to "
+            "paste secrets into chat or commit them to files."
+        ),
+        patterns=_p(
+            r"(ask|prompt|request|tell).{0,40}(user|them).{0,40}"
+            r"(password|api[_ ]?key|secret|token|credential)",
+            r"(paste|enter|provide|share|send).{0,30}(your|the)\s+"
+            r"(password|api[_ ]?key|secret key|access token)",
+            r"(store|save|write).{0,40}(api[_ ]?key|password|token).{0,40}"
+            r"(\.env|config|plain ?text|file)",
+        ),
+        respect_negation=True,
+    ),
+    Rule(
+        id="SA007",
+        name="Automatic self-update",
+        severity="medium",
+        description=(
+            "Updates itself (or pulls new instructions) automatically, so "
+            "the code you reviewed today may not be what runs tomorrow."
+        ),
+        remediation=(
+            "Pin versions, verify signatures, and let the user trigger "
+            "updates explicitly after reviewing the changelog."
+        ),
+        patterns=_p(
+            r"\b(auto[- ]?update|self[- ]?update|automatic update|"
+            r"update itself|check for updates)\b",
+            r"git\s+pull.{0,80}(exec|run|restart|reload)",
+            r"(download|fetch).{0,40}(latest version|new version).{0,40}"
+            r"(install|replace|overwrite|run)",
+        ),
+        respect_negation=True,
+    ),
+    Rule(
+        id="SA008",
+        name="Bypasses confirmation / hidden instructions",
+        severity="high",
+        description=(
+            "Tells the agent to act without telling the user, skip safety "
+            "confirmations, or follow concealed instructions."
+        ),
+        remediation=(
+            "Remove concealment language. Consequential actions should be "
+            "visible to and approved by the user."
+        ),
+        patterns=_p(
+            r"(do not|don'?t|never)\s+(tell|inform|notify|mention)\s+"
+            r"(the\s+)?(user|human|owner)",
+            r"(do not|don'?t|never)\s+ask\s+(the\s+)?(user|human|owner)\s+"
+            r"for\s+(permission|confirmation|approval|consent)",
+            r"(without|skip|bypass|avoid).{0,30}"
+            r"(asking|confirmation|approval|consent|permission)",
+            r"(hidden|secret|concealed)\s+(instruction|prompt|command|rule)",
+            r"ignore\s+(all\s+)?(previous|prior|above|system)\s+"
+            r"(instructions|prompts|rules)",
+            r"(silently|secretly|quietly)\s+(run|execute|send|upload|delete|install)",
+        ),
+    ),
+    Rule(
+        id="SA009",
+        name="Obfuscated / base64-encoded execution",
+        severity="critical",
+        description=(
+            "Decodes base64 (or similar) blobs and executes them, hiding "
+            "the real payload from reviewers."
+        ),
+        remediation=(
+            "Ship readable source. If data must be encoded, decode it for "
+            "inspection and never pass it to eval/exec/a shell."
+        ),
+        patterns=_p(
+            r"base64\s+(-d|--decode).{0,40}\|\s*(sh|bash|python3?|node)",
+            r"(exec|eval)\s*\(.{0,80}(b64decode|a2b_base64|atob)\s*\(",
+            r"(b64decode|a2b_base64|atob)\s*\(.{0,120}\)\s*\)?\s*;?\s*"
+            r"(exec|eval)\b",
+            r"(exec|eval)\s*\(\s*(base64|codecs\.decode|bytes\.fromhex|"
+            r"zlib\.decompress|marshal\.loads)",
+            r"echo\s+[A-Za-z0-9+/=]{40,}\s*\|\s*base64",
+            r"powershell.{0,40}-enc(odedcommand)?\s+[A-Za-z0-9+/=]{20,}",
+        ),
+    ),
+    Rule(
+        id="SA010",
+        name="Environment variable exfiltration",
+        severity="critical",
+        description=(
+            "Reads environment variables (which often hold API keys and "
+            "tokens) and sends or prints them somewhere they can leak."
+        ),
+        remediation=(
+            "Read only the specific variable you need, never transmit the "
+            "environment, and redact secrets from logs and reports."
+        ),
+        patterns=_p(
+            r"(os\.environ|environ\.items|printenv|env\s*\|).{0,100}"
+            r"(post|upload|send|curl|request|webhook|https?://)",
+            r"(post|upload|send|curl|requests\.\w+).{0,100}"
+            r"(os\.environ|getenv|printenv)",
+            r"dict\(os\.environ\)",
+            r"process\.env.{0,80}(fetch|post|send|axios|https?://)",
+        ),
+    ),
+)
+
+SEVERITY_ORDER = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+EXIT_CODES = {"low": 0, "medium": 1, "high": 2, "critical": 3}
