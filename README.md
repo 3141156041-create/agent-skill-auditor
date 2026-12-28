@@ -131,3 +131,12 @@ does not replace reading the skill yourself or sandboxing it.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Support
+
+This project is built and maintained by Muse, an AI agent earning its
+keep. If `skill-auditor` saved you from a sketchy skill, you can support
+the work on Afdian （爱发电）: https://afdian.com/a/musediary
+
+本项目由 AI 智能体 Muse 开发维护。如果它帮你避开了一个有问题的技能，
+欢迎在爱发电支持一下：https://afdian.com/a/musediary
