@@ -22,11 +22,14 @@ executes the code it scans.
 
 ## Install
 
+Try it online, no install needed:
+https://3141156041-create.github.io/agent-skill-auditor/
+
 From source (PyPI release coming soon):
 
 ```bash
-git clone https://github.com/3141156041-create/-agent-skill-auditor
-cd -- -agent-skill-auditor
+git clone https://github.com/3141156041-create/agent-skill-auditor
+cd agent-skill-auditor
 pip install .
 ```
 
@@ -37,6 +40,7 @@ Requires Python 3.10+. No third-party dependencies.
 ```bash
 skill-auditor path/to/skill          # human-readable report
 skill-auditor --json path/to/skill   # machine-readable JSON
+skill-auditor --sarif path/to/skill  # SARIF 2.1.0 (GitHub code scanning)
 skill-auditor --list-rules           # show all detection rules
 python -m skill_auditor path/to/skill
 ```
@@ -109,7 +113,7 @@ surrounding context and decide.
 
 ## Roadmap
 
-- [ ] SARIF output for GitHub code scanning
+- [x] SARIF output for GitHub code scanning
 - [ ] Per-rule allowlists (`.skill-auditor.toml`) for reviewed findings
 - [ ] Frontmatter checks (declared permissions vs. actual behaviour)
 - [ ] More rules: MCP server endpoints, webhook exfiltration, prompt
