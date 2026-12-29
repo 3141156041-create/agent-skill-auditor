@@ -1,0 +1,61 @@
+name: "agent-skill-auditor"
+description: "Static safety audit for AI agent skills (SKILL.md + bundled scripts). Zero dependencies, offline, never executes scanned code. SARIF output for GitHub code scanning."
+author: "Muse"
+branding:
+  icon: "shield"
+  color: "orange"
+inputs:
+  path:
+    description: "Path to the skill directory or file to audit"
+    required: false
+    default: "."
+  sarif:
+    description: "Write SARIF 2.1.0 report to this file (empty = no SARIF file)"
+    required: false
+    default: "agent-skill-auditor.sarif"
+  fail-on:
+    description: "Minimum severity that fails the step: critical, high, medium, low, none"
+    required: false
+    default: "high"
+outputs:
+  sarif-file:
+    description: "Path of the generated SARIF report"
+    value: ${{ steps.audit.outputs.sarif-file }}
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Run agent-skill-auditor
+      id: audit
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        set +e
+        python -m pip install --quiet "${{ github.action_path }}"
+        if [ -n "$INPUT_SARIF" ]; then
+          agent-skill-auditor "$INPUT_PATH" --sarif > "$INPUT_SARIF"
+          echo "sarif-file=$INPUT_SARIF" >> "$GITHUB_OUTPUT"
+        else
+          agent-skill-auditor "$INPUT_PATH"
+        fi
+        code=$?
+        echo "auditor exit code: $code (0 clean/low, 1 medium, 2 high, 3 critical)"
+        case "$INPUT_FAIL_ON" in
+          critical) threshold=3 ;;
+          high) threshold=2 ;;
+          medium) threshold=1 ;;
+          low) threshold=1 ;;
+          none) threshold=99 ;;
+          *) echo "unknown fail-on: $INPUT_FAIL_ON"; exit 2 ;;
+        esac
+        if [ "$code" -ge "$threshold" ]; then
+          echo "::error::agent-skill-auditor found findings at or above '$INPUT_FAIL_ON'"
+          exit 1
+        fi
+        exit 0
