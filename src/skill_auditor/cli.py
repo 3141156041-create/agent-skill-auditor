@@ -1,4 +1,4 @@
-"""Command line interface: skill-auditor <path> [--json]"""
+"""Command line interface: skill-auditor <path> [--json | --sarif]"""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,7 @@ import sys
 
 from . import __version__
 from .rules import EXIT_CODES, RULES
+from .sarif import to_sarif
 from .scanner import ScanResult, scan
 
 SEVERITY_LABEL = {
@@ -68,8 +69,14 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument("path", nargs="?", help="Skill directory or file to scan")
-    parser.add_argument(
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument(
         "--json", action="store_true", help="Output machine-readable JSON"
+    )
+    output.add_argument(
+        "--sarif",
+        action="store_true",
+        help="Output SARIF 2.1.0 (e.g. for GitHub code scanning)",
     )
     parser.add_argument(
         "--list-rules", action="store_true", help="List detection rules and exit"
@@ -91,7 +98,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 64
 
-    if args.json:
+    if args.sarif:
+        print(json.dumps(to_sarif(result), indent=2, ensure_ascii=False))
+    elif args.json:
         print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
     else:
         print(format_report(result))
