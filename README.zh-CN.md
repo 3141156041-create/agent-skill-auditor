@@ -47,6 +47,19 @@ python -m skill_auditor path/to/skill
 
 > `--sarif` 输出 SARIF 2.1.0（供 GitHub code scanning 使用），与 `--json` 二选一。
 
+## GitHub Action
+
+可以在自己的仓库 CI 里把它当门禁：
+
+```yaml
+- uses: 3141156041-create/agent-skill-auditor@main
+  with:
+    path: path/to/skill
+    fail-on: high   # critical | high | medium | low | none
+```
+
+默认生成 SARIF 2.1.0 报告（`agent-skill-auditor.sarif`），可上传到 GitHub code scanning。
+
 ## 示例
 
 仓库自带两个示例。先看故意写满风险模式的反面示例（请勿真的安装长这样的技能）：
@@ -102,7 +115,8 @@ No risky patterns found. Still review before installing.
 
 ## 路线图
 
-- [ ] SARIF 输出（供 GitHub code scanning）——正在开发中
+- [x] SARIF 输出（供 GitHub code scanning）
+- [x] GitHub Action（composite，含 SARIF 输出）
 - [ ] 按规则的白名单（`.skill-auditor.toml`），用于已人工审查过的发现
 - [ ] frontmatter 检查（声明的权限 vs 实际行为）
 - [ ] 更多规则：MCP 服务端点、webhook 外传、附带数据文件里的提示注入
