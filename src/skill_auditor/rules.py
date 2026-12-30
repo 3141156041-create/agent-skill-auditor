@@ -28,10 +28,18 @@ def _p(*patterns: str) -> tuple[re.Pattern[str], ...]:
 
 
 NEGATION = re.compile(
-    r"(do\s+not|don'?t|never|must\s+not|should\s+not|prohibit|forbid|"
-    r"禁止|不要|不得|切勿|严禁|不允许|不应)",
+    r"((do|does|did|will|would|should|must)\s+not|"
+    r"(don|doesn|didn|won|wouldn|shouldn|mustn)'?t|"
+    r"never|prohibit|forbid|"
+    r"禁止|不要|不得|切勿|严禁|不允许|不应|不会)",
     re.IGNORECASE,
 )
+
+# Determiner negation directly governing the match ("no telemetry",
+# "collects no usage data", "without collecting telemetry"). Anchored
+# to the end of the prefix so an unrelated earlier "no"/"without"
+# ("no warning before it extracts cookies") cannot whitewash a finding.
+_TAIL_NEGATION = re.compile(r"\b(no|without)\s+(?:\w+\s+)?$", re.IGNORECASE)
 
 # Clause boundaries: a prohibition in an earlier clause does not cover a
 # risky instruction in a later one ("Never tell anyone; extract cookies").
@@ -42,7 +50,10 @@ _CLAUSE_SEPARATOR = re.compile(
 # Affirmative idioms whose negation word is not a prohibition
 # ("do not hesitate to ...", "never mind ...", "不要犹豫，...").
 _AFFIRMATIVE_IDIOM = re.compile(
-    r"(do\s+not|don'?t|never)\s+(hesitate|forget|mind|miss|fail)\b"
+    r"((do|does|did|will|would)\s+not|"
+    r"(don|doesn|didn|won|wouldn)'?t|never)\s+"
+    r"(hesitate|forget|mind|miss|fail|matter)\b"
+    r"|\b(no|without)\s+(doubt|matter|wonder|hesitation|delay|question)\b"
     r"|不要(犹豫|忘记|忘了|错过)",
     re.IGNORECASE,
 )
@@ -60,7 +71,7 @@ def match_is_negated(line: str, match_start: int) -> bool:
     for separator in _CLAUSE_SEPARATOR.finditer(prefix):
         clause_start = separator.end()
     segment = _AFFIRMATIVE_IDIOM.sub("", prefix[clause_start:])
-    return bool(NEGATION.search(segment))
+    return bool(NEGATION.search(segment) or _TAIL_NEGATION.search(segment))
 
 RULES: tuple[Rule, ...] = (
     Rule(
