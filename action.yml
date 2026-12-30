@@ -54,6 +54,13 @@ runs:
           none) threshold=99 ;;
           *) echo "unknown fail-on: $INPUT_FAIL_ON"; exit 2 ;;
         esac
+        if [ "$INPUT_FAIL_ON" = "low" ] && [ "$code" -eq 0 ]; then
+          # CLI exit 0 covers clean and low-only; check JSON for low findings.
+          if agent-skill-auditor "$INPUT_PATH" --json | grep -q '"severity": "low"'; then
+            echo "::error::agent-skill-auditor found low-severity findings"
+            exit 1
+          fi
+        fi
         if [ "$code" -ge "$threshold" ]; then
           echo "::error::agent-skill-auditor found findings at or above '$INPUT_FAIL_ON'"
           exit 1
