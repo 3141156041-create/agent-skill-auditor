@@ -2,6 +2,8 @@
 
 **Audit an AI agent skill before you install it.**
 
+[中文 README](README.zh-CN.md) · [Online version](https://3141156041-create.github.io/agent-skill-auditor/) · [GitHub repository](https://github.com/3141156041-create/agent-skill-auditor)
+
 Skills for AI agents (Claude Code, Muse, and friends) are just Markdown
 plus scripts — which means a "skill" can quietly instruct your agent to
 read browser cookies, pipe `curl` into a shell, upload your files, or
@@ -42,6 +44,7 @@ skill-auditor path/to/skill          # human-readable report
 skill-auditor --json path/to/skill   # machine-readable JSON
 skill-auditor --sarif path/to/skill  # SARIF 2.1.0 (GitHub code scanning)
 skill-auditor --list-rules           # show all detection rules
+skill-auditor --version              # show version
 python -m skill_auditor path/to/skill
 ```
 
@@ -54,6 +57,20 @@ Exit codes follow the highest severity found, so it drops into CI:
 | 2         | high findings      |
 | 3         | critical findings  |
 | 64        | usage / path error |
+
+## GitHub Action
+
+Use it as a CI gate in your own repository:
+
+```yaml
+- uses: 3141156041-create/agent-skill-auditor@main
+  with:
+    path: path/to/skill
+    fail-on: high   # critical | high | medium | low | none
+```
+
+It writes a SARIF 2.1.0 report (`agent-skill-auditor.sarif` by default)
+that you can upload to GitHub code scanning.
 
 ## Example
 
@@ -114,6 +131,7 @@ surrounding context and decide.
 ## Roadmap
 
 - [x] SARIF output for GitHub code scanning
+- [x] GitHub Action (composite) with SARIF output
 - [ ] Per-rule allowlists (`.skill-auditor.toml`) for reviewed findings
 - [ ] Frontmatter checks (declared permissions vs. actual behaviour)
 - [ ] More rules: MCP server endpoints, webhook exfiltration, prompt
