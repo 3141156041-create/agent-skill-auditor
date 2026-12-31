@@ -24,6 +24,17 @@ executes the code it scans.
 > 混淆执行、环境变量外传等风险模式，给出严重程度与修复建议。
 > 零第三方依赖，绝不运行被扫描的代码。
 
+
+## Which tool do I need? auditor vs agent-guard
+
+| | **agent-skill-auditor** (this repo) | [agent-guard](https://github.com/3141156041-create/agent-guard) |
+|---|---|---|
+| Role | The **health report**: finds dangerous patterns | The **gatekeeper**: decides allow / restrict / block |
+| Best for | Auditing skills, CI, SARIF reports | Pre-install check of skills **and MCP servers**, permission plain-talk, disable checklist |
+| Output | Findings with severity + fix | 0–100 score, verdict, what to turn off |
+
+Use both: `agent-guard` at the install door, `skill-auditor` for the detailed report. 👉 [agent-guard](https://github.com/3141156041-create/agent-guard)
+
 ## Install
 
 Try it online, no install needed:
