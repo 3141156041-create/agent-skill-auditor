@@ -1,5 +1,7 @@
 # agent-skill-auditor
 
+[简体中文](README.zh-CN.md) · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
+
 **Audit an AI agent skill before you install it.**
 
 [中文 README](README.zh-CN.md) · [Online version](https://3141156041-create.github.io/agent-skill-auditor/) · [GitHub repository](https://github.com/3141156041-create/agent-skill-auditor)
@@ -44,6 +46,7 @@ skill-auditor path/to/skill          # human-readable report
 skill-auditor --json path/to/skill   # machine-readable JSON
 skill-auditor --sarif path/to/skill  # SARIF 2.1.0 (GitHub code scanning)
 skill-auditor --list-rules           # show all detection rules
+skill-auditor --lang ja path/to/skill  # report in Japanese (10 languages)
 skill-auditor --version              # show version
 python -m skill_auditor path/to/skill
 ```

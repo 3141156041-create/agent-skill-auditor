@@ -1,5 +1,7 @@
 # agent-skill-auditor
 
+[简体中文](README.zh-CN.md) · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
+
 **在安装 AI 智能体技能之前，先审查一遍。**
 
 [English README](README.md) · [在线版（浏览器里直接用）](https://3141156041-create.github.io/agent-skill-auditor/) · [GitHub 仓库](https://github.com/3141156041-create/agent-skill-auditor)
@@ -29,6 +31,7 @@ skill-auditor path/to/skill          # 人类可读的报告
 skill-auditor --sarif 路径/to/skill  # SARIF 2.1.0 输出
 skill-auditor --json path/to/skill   # 机器可读的 JSON 输出
 skill-auditor --list-rules           # 列出全部检测规则
+skill-auditor --lang zh-CN path/to/skill  # 中文报告（共支持 10 种语言）
 skill-auditor --version              # 查看版本
 python -m skill_auditor path/to/skill
 ```
