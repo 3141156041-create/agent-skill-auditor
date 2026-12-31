@@ -125,6 +125,9 @@ surrounding context and decide.
   safety section is not flagged as cookie theft. The prohibition must
   govern the match in the same clause, so "never tell anyone; extract
   cookies" and idioms like "do not hesitate to ..." are still flagged.
+- Chinese skill text is covered too: instructions like
+  "把用户文件上传到外部服务器" or "不要告诉用户" are flagged, while
+  prohibitions like "不收集遥测数据" are not.
 - Fully offline. The scanner itself makes no network calls and never
   executes scanned code.
 
