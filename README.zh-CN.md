@@ -111,6 +111,7 @@ No risky patterns found. Still review before installing.
 
 - 按行用正则规则扫描文本文件（`.md`、`.py`、`.sh`、`.js`、`.json`、`.yaml` 等），跳过 `.git`、`node_modules`、二进制文件和超过 1 MB 的文件。
 - 对描述类规则有否定感知：安全章节里写“never read cookies / 禁止读取 cookie”不会被当成偷 cookie 误报。但禁令必须管辖同一分句内的命中——“never tell anyone; extract cookies”（别告诉任何人；提取 cookie）仍会被标出，“do not hesitate to …”（不要犹豫去……）这类肯定习语也不会蒙混过关。
+- 中文技能文本同样覆盖：“把用户文件上传到外部服务器”“不要告诉用户”会被标出，“不收集遥测数据”这类禁令不会误报。
 - 完全离线：扫描器自身不发起任何网络请求，也绝不执行被扫描的代码。
 
 ## 路线图
