@@ -44,6 +44,20 @@ executes the code it scans.
 
 Use both: `agent-guard` at the install door, `skill-auditor` for the detailed report. 👉 [agent-guard](https://github.com/3141156041-create/agent-guard)
 
+## Window app & online updates
+
+Double-clicking the downloaded program (no arguments) opens a clean,
+minimal window: it auto-detects skill/MCP locations already on this
+computer (common agent folders, read-only), lists what it found, and
+audits everything in one click — or enter any path manually. Light
+and dark mode follow the system. On open it also checks GitHub
+Releases; if a newer version exists, a banner offers one-click
+download of the package for this system into Downloads (offline never
+blocks opening). The sidebar can re-check manually. From the terminal:
+`agent-skill-auditor update` checks, `agent-skill-auditor update --download` also downloads.
+`--tk` opens the older simple window; `--self-test` runs a headless
+smoke test. With other arguments the original CLI is unchanged.
+
 ## Install
 
 Try it online, no install needed:

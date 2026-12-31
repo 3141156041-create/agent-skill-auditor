@@ -28,11 +28,21 @@ GitHub Actions（`.github/workflows/build-release.yml`）会在 Windows/macOS/Li
 ```bash
 pip install pyinstaller
 pyinstaller --onefile --name agent-skill-auditor --paths src pack_entry.py
+# Windows 另加：--windowed --icon assets/icon.ico
 # 产物在 dist/ 下
 ```
 
 ## 图形窗口
 
-- 双击 exe（无参数）打开 tkinter 图形窗口，填字段点按钮即可用；Windows 打包带 `--windowed`，无黑框。
+- 双击 exe（无参数）打开简约窗口：自动检测本机技能 / MCP 位置、一键检查、手动选路径、在线更新横幅；Windows 打包带 `--windowed --icon assets/icon.ico`，无黑框。
 - 带参数运行（如 `agent-skill-auditor-windows.exe --help`）仍走原命令行，输出显示在控制台。
 - 源码：双击 `start-windows.bat` / `start-mac.command` 或 `./start-linux.sh` 打开窗口；加参数则走命令行。
+
+## 窗口与在线更新
+
+- 无参数打开新窗口（本机服务 + 应用模式窗口，关窗进程退出不残留）；
+  `--tk` 为旧窗口兜底，`--self-test` 为无界面冒烟测试，带其他参数走原命令行。
+- 打开时自动检测常见技能 / MCP 目录（只读，失败在界面明示），可一键全部检查或手动填路径。
+- 打开时检查 GitHub Releases（`3141156041-create/agent-skill-auditor`），有新版顶部横幅
+  一键下载对应系统安装包到「下载」文件夹；侧边栏可手动检查，离线不影响打开。
+  命令行 `agent-skill-auditor update [--download]` 同理。
