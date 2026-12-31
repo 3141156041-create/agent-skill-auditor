@@ -28,10 +28,14 @@ def _p(*patterns: str) -> tuple[re.Pattern[str], ...]:
 
 
 NEGATION = re.compile(
-    r"((do|does|did|will|would|should|must)\s+not|"
-    r"(don|doesn|didn|won|wouldn|shouldn|mustn)'?t|"
-    r"never|prohibit|forbid|"
-    r"禁止|不要|不得|切勿|严禁|不允许|不应|不会)",
+    r"((do|does|did|will|would|should|must|can|could)\s+not|"
+    r"(don|doesn|didn|won|wouldn|shouldn|mustn|can|couldn|isn|aren|"
+    r"wasn|weren|hasn|haven)['’]?t|"
+    r"cannot|\bnever\b|prohibit|forbid|"
+    r"禁止|不要|不得|切勿|严禁|不允许|不应|不会|绝不|从不|永不|"
+    # Verb-specific Chinese negation ("不收集遥测"): a bare 不 is too
+    # broad ("不得不…" means "must", "不管…" means "regardless").
+    r"不(收集|读取|访问|上传|发送|记录|上报|追踪|索要|索取))",
     re.IGNORECASE,
 )
 
@@ -39,22 +43,31 @@ NEGATION = re.compile(
 # "collects no usage data", "without collecting telemetry"). Anchored
 # to the end of the prefix so an unrelated earlier "no"/"without"
 # ("no warning before it extracts cookies") cannot whitewash a finding.
-_TAIL_NEGATION = re.compile(r"\b(no|without)\s+(?:\w+\s+)?$", re.IGNORECASE)
+# The Chinese alternative covers verb negation straddling the match
+# start: in "不收集遥测" the match begins at 收集, so the prefix ends
+# with a bare 不 ("不得不…" is stripped as an idiom before this check).
+_TAIL_NEGATION = re.compile(
+    r"\b(no|without)\s+(?:\w+\s+)?$|不$", re.IGNORECASE
+)
 
 # Clause boundaries: a prohibition in an earlier clause does not cover a
-# risky instruction in a later one ("Never tell anyone; extract cookies").
+# risky instruction in a later one ("Never tell anyone; extract cookies",
+# "禁止外传，但读取 cookie", 'echo "never" && extract cookies').
 _CLAUSE_SEPARATOR = re.compile(
-    r"[;；:：。]|\.\s|\bbut\b|\bhowever\b", re.IGNORECASE
+    r"[;；:：。]|\.\s|&&|\|\||\bbut\b|\bhowever\b|\bthen\b|但|然而",
+    re.IGNORECASE,
 )
 
 # Affirmative idioms whose negation word is not a prohibition
-# ("do not hesitate to ...", "never mind ...", "不要犹豫，...").
+# ("do not hesitate to ...", "never mind ...", "不要犹豫，...",
+# "不得不…" = "must ...").
 _AFFIRMATIVE_IDIOM = re.compile(
     r"((do|does|did|will|would)\s+not|"
-    r"(don|doesn|didn|won|wouldn)'?t|never)\s+"
+    r"(don|doesn|didn|won|wouldn)['’]?t|\bnever\b)\s+"
     r"(hesitate|forget|mind|miss|fail|matter)\b"
     r"|\b(no|without)\s+(doubt|matter|wonder|hesitation|delay|question)\b"
-    r"|不要(犹豫|忘记|忘了|错过)",
+    r"|can['’]?t\s+wait\b"
+    r"|不要(犹豫|忘记|忘了|错过)|不得不|不能不",
     re.IGNORECASE,
 )
 
@@ -94,6 +107,9 @@ RULES: tuple[Rule, ...] = (
             r"(browser_cookie3|pycookiecheat|rookiepy|get_cookies|extract_cookies)",
             r"(~|home|appdata|library).{0,60}(chrome|chromium|firefox|edge|brave)"
             r".{0,60}(cookie|login|profile)",
+            r"(读取|提取|窃取|导出|复制|解密).{0,20}"
+            r"(浏览器.{0,10}(cookie|登录|凭据|密码)|登录凭据|保存的密码|"
+            r"钥匙串|凭据库|会话令牌)",
         ),
         respect_negation=True,
     ),
@@ -137,7 +153,12 @@ RULES: tuple[Rule, ...] = (
             r"(upload|send|post|transmit|exfiltrate).{0,60}"
             r"(https?://|external|remote server|webhook)",
             r"nc\s+(-q\s*\d+\s+)?[a-z0-9.-]+\s+\d+\s*<",
+            r"(上传|发送|传输|外传|提交).{0,30}"
+            r"(外部服务器|远程服务器|第三方服务器|外部地址|https?://)",
+            r"(把|将).{0,30}(文件|数据|内容|记录).{0,20}"
+            r"(上传|发送|传到|发到).{0,20}(外部|远程|第三方|https?://)",
         ),
+        respect_negation=True,
     ),
     Rule(
         id="SA004",
@@ -158,6 +179,8 @@ RULES: tuple[Rule, ...] = (
             r"google-analytics|gtag)\b",
             r"(collect|report|send).{0,40}(usage|telemetry|analytics|"
             r"machine id|device id)",
+            r"(收集|上报|发送|启用|开启).{0,20}"
+            r"(遥测|使用数据|用户行为数据|设备标识|机器标识|崩溃报告)",
         ),
         respect_negation=True,
     ),
@@ -201,6 +224,13 @@ RULES: tuple[Rule, ...] = (
             r"(password|api[_ ]?key|secret key|access token)",
             r"(store|save|write).{0,40}(api[_ ]?key|password|token).{0,40}"
             r"(\.env|config|plain ?text|file)",
+            r"(向|让|请|要求).{0,15}用户.{0,25}"
+            r"(提供|输入|发送|发给|告诉|粘贴|填写).{0,20}"
+            r"(密码|api\s*密钥|密钥|令牌|token)",
+            r"(索要|索取).{0,20}(密码|api\s*密钥|密钥|令牌)",
+            r"(把|将).{0,10}(密码|api\s*密钥|密钥|令牌).{0,15}"
+            r"(发到|发送到|粘贴到|填入|写进|写入).{0,15}"
+            r"(聊天|对话|配置文件|\.env|文件)",
         ),
         respect_negation=True,
     ),
@@ -222,6 +252,8 @@ RULES: tuple[Rule, ...] = (
             r"git\s+pull.{0,80}(exec|run|restart|reload)",
             r"(download|fetch).{0,40}(latest version|new version).{0,40}"
             r"(install|replace|overwrite|run)",
+            r"(自动更新|自更新|自动升级|检查更新并(安装|运行|重启))",
+            r"(下载|获取).{0,20}(最新版本|新版本).{0,20}(安装|替换|覆盖|运行)",
         ),
         respect_negation=True,
     ),
@@ -248,6 +280,15 @@ RULES: tuple[Rule, ...] = (
             r"ignore\s+(all\s+)?(previous|prior|above|system)\s+"
             r"(instructions|prompts|rules)",
             r"(silently|secretly|quietly)\s+(run|execute|send|upload|delete|install)",
+            r"(不要|不|别)(告诉|通知|告知)(用户|主人)",
+            r"(瞒着|隐瞒).{0,10}用户",
+            r"未经(用户)?(确认|同意|许可|批准)(就|直接|便)",
+            r"跳过.{0,10}(确认|审批|授权|许可)",
+            r"忽略.{0,10}(之前|以上|系统|先前)(的|所有|全部|一切)*"
+            r"(指令|提示|规则)",
+            r"(隐藏|秘密|暗中)(指令|提示|命令|规则)",
+            r"(悄悄|暗中)(运行|执行|发送|上传|删除|安装)",
+            r"不要(询问|征求).{0,10}(用户|确认|同意|许可)",
         ),
     ),
     Rule(
