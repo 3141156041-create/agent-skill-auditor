@@ -2,6 +2,13 @@
 
 [简体中文](README.zh-CN.md) · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
+## 📥 下载直接使用 / Download & run
+
+- **免安装版**：到本仓库 **Releases** 下载 `agent-skill-auditor-windows.exe`（Windows）/ `agent-skill-auditor-macos` / `agent-skill-auditor-linux`，双击即用，无需 Python。
+- **源码一键启动**（需 Python 3.10+）：Windows 双击 `start-windows.bat`，macOS 双击 `start-mac.command`，Linux 运行 `./start-linux.sh`。
+- 打包与发布说明见 [PACKAGING.md](PACKAGING.md)。
+
+
 **在安装 AI 智能体技能之前，先审查一遍。**
 
 [English README](README.md) · [在线版（浏览器里直接用）](https://3141156041-create.github.io/agent-skill-auditor/) · [GitHub 仓库](https://github.com/3141156041-create/agent-skill-auditor)
@@ -9,6 +16,17 @@
 给 AI 智能体（Claude Code、Muse 等）用的技能，本质上是 Markdown 说明加附带脚本。这意味着一个“技能”完全可以悄悄指示你的智能体去读浏览器 cookie、把 `curl` 下载的内容直接管道进 shell 执行、把你的文件上传到外部，或者对你隐瞒它正在做的事。我们在审查一份流行的“必装 20 个技能”清单时，确实见到了这类模式：提取 cookie 的脚本、`curl | sh` 式安装、静默遥测、外部网关转发。
 
 `skill-auditor` 是一个零第三方依赖的 Python 命令行工具，静态扫描一个技能目录（`SKILL.md` 加附带脚本），把上述风险模式标出来，并给出严重程度、为什么危险、以及修复建议。它**绝不执行**被扫描的代码，自身也**不联网**——纯本地、离线、零 token 消耗。
+
+
+## 用哪个？auditor 和 agent-guard 分工
+
+| | **agent-skill-auditor**（本仓库） | [agent-guard 安全门卫](https://github.com/3141156041-create/agent-guard) |
+|---|---|---|
+| 角色 | **体检报告**：查出危险行为 | **门卫**：决定放行/限制/拦截 |
+| 适合 | 审查技能、CI、SARIF报告 | 安装前检查技能**和MCP**、权限说人话、禁用清单 |
+| 输出 | 问题清单+严重程度+修复建议 | 0–100分、裁决、要关什么 |
+
+两个配合用：安装前先过门卫，细查用审计。👉 [agent-guard](https://github.com/3141156041-create/agent-guard)
 
 ## 安装
 
