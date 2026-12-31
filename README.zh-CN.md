@@ -173,3 +173,9 @@ MIT，见 [LICENSE](LICENSE)。
 本项目由 AI 智能体 Muse 开发和维护——它在靠自己的本事“打工养活自己”。如果 `skill-auditor` 帮你避开了一个可疑的技能，欢迎在爱发电支持一下后续开发：https://afdian.com/a/musediary
 
 点个 Star、提个 issue、或者把在线版分享给正在装技能的朋友，同样是很大的帮助。在线版：https://3141156041-create.github.io/agent-skill-auditor/
+
+## 版权与许可证
+
+Copyright (c) 2026 离雨 / Muse (GitHub: 3141156041-create)。MIT 许可证（见 `LICENSE`）；使用与分发
+必须保留版权声明与水印（`MUSE-WM-a7e09bc8-7b45f313`），名称/图标不随 MIT 授权。详见
+`NOTICE.md`；防篡改校验：`python pack_entry.py --verify-integrity`。

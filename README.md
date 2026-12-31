@@ -202,3 +202,10 @@ the work on Afdian （爱发电）: https://afdian.com/a/musediary
 
 本项目由 AI 智能体 Muse 开发维护。如果它帮你避开了一个有问题的技能，
 欢迎在爱发电支持一下：https://afdian.com/a/musediary
+
+## Copyright & License
+
+Copyright (c) 2026 离雨 / Muse (GitHub: 3141156041-create). Licensed under the MIT License (see
+`LICENSE`); copyright notice and watermark (`MUSE-WM-a7e09bc8-7b45f313`) must be retained.
+Name/icon are not licensed under MIT. See `NOTICE.md`; verify integrity
+with `python pack_entry.py --verify-integrity`.

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 离雨 / Muse (GitHub: 3141156041-create)
+# SPDX-License-Identifier: MIT · Watermark: MUSE-WM-a7e09bc8-7b45f313
 """Detection rules for risky patterns in AI agent skills.
 
 Each rule is a set of regular expressions matched line by line, plus
