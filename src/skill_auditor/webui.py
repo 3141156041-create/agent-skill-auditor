@@ -32,7 +32,7 @@ try:
 except ImportError:  # pragma: no cover - depends on package
     _detect_lang = None
 
-TITLE = "Skill Auditor"
+TITLE = "AI技能安全审计"
 APP_KIND = "auditor"
 DEFAULT_LANG = "zh-CN"
 

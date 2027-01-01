@@ -94,6 +94,28 @@ def normalize_lang(value: str | None) -> str | None:
     return _ALIASES.get(primary)
 
 
+#: App display name per language, in LANGS order (brand name shown in
+#: the window title / sidebar; switches with the UI language).
+APP_NAMES = (
+    'AI技能安全审计',
+    'AI Skill Safety Auditor',
+    'AIスキル安全監査',
+    'AI 스킬 안전 감사',
+    'Auditor de seguridad de habilidades IA',
+    'Auditeur de sécurité des compétences IA',
+    'KI-Skill-Sicherheitsprüfer',
+    'Auditor de segurança de habilidades IA',
+    'Аудитор безопасности навыков ИИ',
+    'مدقق أمان مهارات الذكاء الاصطناعي',
+)
+
+
+def app_name(lang: str | None = None) -> str:
+    """Display name of the app in *lang* (unknown -> fallback language)."""
+    code = normalize_lang(lang) or DEFAULT_LANG
+    return APP_NAMES[LANGS.index(code)]
+
+
 def detect_lang(env: Mapping[str, str] | None = None) -> str:
     """Detect the report language from the environment.
 

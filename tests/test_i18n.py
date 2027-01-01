@@ -239,5 +239,38 @@ class CliLangTests(unittest.TestCase):
         self.assertIn("발견되지 않았습니다", out)
 
 
+
+class TestAppNames(unittest.TestCase):
+    """应用名随语言切换：10 语言齐全、中文名正确、UI title 跟随语言。"""
+
+    def test_app_names_complete(self):
+        from skill_auditor.i18n import APP_NAMES, LANGS
+        self.assertEqual(len(APP_NAMES), 10)
+        self.assertEqual(len(LANGS), 10)
+        self.assertTrue(all(name.strip() for name in APP_NAMES))
+        self.assertEqual(APP_NAMES[0], "AI技能安全审计")
+
+    def test_app_name_per_language_and_fallback(self):
+        from skill_auditor.i18n import APP_NAMES, LANGS, app_name
+        for lang, name in zip(LANGS, APP_NAMES):
+            self.assertEqual(app_name(lang), name)
+        self.assertEqual(app_name("zh"), "AI技能安全审计")
+        self.assertEqual(app_name("xx-unknown"), "AI Skill Safety Auditor")
+        self.assertEqual(app_name(None), "AI Skill Safety Auditor")
+
+    def test_ui_title_switches_with_language(self):
+        from skill_auditor.app_html import HTML, UI
+        from skill_auditor.i18n import APP_NAMES
+        langs = ["zh-CN", "en", "ja", "ko", "es", "fr", "de", "pt", "ru", "ar"]
+        for lang, name in zip(langs, APP_NAMES):
+            self.assertEqual(UI[lang]["title"], name)
+        self.assertIn("<title>AI技能安全审计</title>", HTML)
+        self.assertIn("document.title = u.title", HTML)
+
+    def test_window_titles_are_chinese_name(self):
+        from skill_auditor import gui, webui
+        self.assertEqual(webui.TITLE, "AI技能安全审计")
+        self.assertEqual(gui.TITLE, "AI技能安全审计")
+
 if __name__ == "__main__":
     unittest.main()

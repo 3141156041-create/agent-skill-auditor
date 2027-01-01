@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .cli import main as _cli_main
 
-TITLE = 'agent-skill-auditor · AI 技能安全审计'
+TITLE = "AI技能安全审计"
 SUBTITLE = '选技能文件夹或 SKILL.md，静态审计危险行为（不执行被扫代码）。'
 FIELDS = [{'key': 'path', 'label': '技能文件夹/文件', 'kind': 'path_any'}]
 ACTIONS = [('scan', '🔍 开始审计', False), ('rules', '查看检测规则', False)]  # (id, 按钮文字, 是否需确认)
