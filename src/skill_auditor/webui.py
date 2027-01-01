@@ -19,7 +19,6 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -357,12 +356,28 @@ def main(argv=None):
             pass
         proc = _open_app_window(url)
         if proc is None:
-            webbrowser.open(url)
+            # 没有 Edge/Chrome 时不要跳默认浏览器页签: 抛错让入口
+            # 打开 Tk 原生窗口兜底 (pack_entry 已处理)。
+            raise RuntimeError("no Edge/Chrome app-window browser found")
+        # 等窗口心跳: 冷启动/杀毒扫描时浏览器可能 >20s 才打开页面,
+        # 首个心跳前给 120s; Edge/Chrome 把 --app 转发给已运行的
+        # 同 profile 进程时启动器会立刻退出, 不能据此关服务器,
+        # 否则刚打开的窗口就断连。心跳停 20s 才判定窗口已关。
+        started = time.time()
+        first_ping = srv.last_ping
+        proc_exited_at = None
         while True:
             time.sleep(1)
-            if proc is not None and proc.poll() is not None:
+            now = time.time()
+            seen_ping = srv.last_ping > first_ping
+            if proc.poll() is not None and proc_exited_at is None:
+                proc_exited_at = now
+            if seen_ping and now - srv.last_ping > 20:
                 break
-            if time.time() - srv.last_ping > 20:
+            if not seen_ping and proc_exited_at is not None \
+                    and now - proc_exited_at > 15:
+                break
+            if not seen_ping and now - started > 120:
                 break
         return 0
     finally:
